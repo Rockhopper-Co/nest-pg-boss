@@ -1,0 +1,45 @@
+{
+  "tool": "zizmor",
+  "findings": [
+    {
+      "rule": "artipacked",
+      "file": ".github/workflows/ci.yaml",
+      "anchor": "jobs.api.steps[*]#does not set persist-credentials: false#239336edd636"
+    },
+    {
+      "rule": "artipacked",
+      "file": ".github/workflows/publish.yaml",
+      "anchor": "jobs.publish.steps[*]#does not set persist-credentials: false#6ed9be03e935"
+    },
+    {
+      "rule": "dependabot-cooldown",
+      "file": ".github/dependabot.yml",
+      "anchor": "updates[*].package-ecosystem#insufficient implicit default-days (less than 7)#023080d52518"
+    },
+    {
+      "rule": "dependabot-cooldown",
+      "file": ".github/dependabot.yml",
+      "anchor": "updates[*].package-ecosystem#insufficient implicit default-days (less than 7)#512f3d9ce77b"
+    },
+    {
+      "rule": "unpinned-uses",
+      "file": ".github/workflows/ci.yaml",
+      "anchor": "jobs.api.steps[*].uses#action is not pinned to a hash (required by blanket policy)#e5877e7fc2f7"
+    },
+    {
+      "rule": "unpinned-uses",
+      "file": ".github/workflows/publish.yaml",
+      "anchor": "jobs.publish.steps[*].uses#action is not pinned to a hash (required by blanket policy)#c3fe249fe730"
+    },
+    {
+      "rule": "unpinned-uses",
+      "file": ".github/workflows/publish.yaml",
+      "anchor": "jobs.publish.steps[*].uses#action is not pinned to a hash (required by blanket policy)#e5877e7fc2f7"
+    },
+    {
+      "rule": "use-trusted-publishing",
+      "file": ".github/workflows/publish.yaml",
+      "anchor": "jobs.publish.steps[*].run#this command#b8ed4e11c401"
+    }
+  ]
+}
