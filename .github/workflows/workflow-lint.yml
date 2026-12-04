@@ -1,0 +1,70 @@
+name: workflow lint
+
+# ENG-10147, plan 131 (static quality gates) SP07: actionlint and zizmor over this repository's
+# .github, at the pinned releases tools/workflow-lint/tools.mjs downloads and checks by sha256,
+# gated by identity through tools/findings-baseline/check.mjs against
+# tools/findings-baseline/actionlint.json and zizmor.json. zizmor runs --offline: no token.
+#
+# DECISION (CI Gate Topology, who waits): this is a CHEAP check, like build-and-lint, never a
+# test suite. It runs on the pull request, where someone waits for a cheap answer.
+# It fires only when .github or the gate's own files change, so an unrelated change creates no
+# run. The gate's files are VENDORED, byte-identical, from backend's epic/static-quality-gates
+# (ENG-10146, SP06); backend's copy is canonical.
+#
+# A first run with no committed baseline fails with VERDICT=NO_BASELINE and uploads the
+# `plan131-seeds` artifact; commit each file under the name the gate printed (DESIGN D1:
+# baselines are seeded in CI, never on a laptop). It never edits an existing workflow's `on:`.
+on:
+  pull_request:
+    paths:
+      - '.github/**'
+      - 'tools/workflow-lint/**'
+      - 'tools/findings-baseline/**'
+      - 'tools/quality-gates/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workflow-lint-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  workflow-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # fetch-depth: 0 is load-bearing: tools/quality-gates/base.mjs reads the baseline at the
+      # merge base with the base branch. No job here pushes, so no credential is kept.
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+
+      - name: Lint workflows
+        run: node tools/workflow-lint/gate.mjs
+
+      - name: List plan 131 baseline seeds
+        if: ${{ failure() }}
+        run: |
+          found=0
+          for seed in tools/findings-baseline/findings-baseline-actionlint.json tools/findings-baseline/findings-baseline-zizmor.json; do
+            if [ -s "$seed" ]; then found=$((found + 1)); echo "SEED $seed PRESENT $(wc -c < "$seed") bytes"; else echo "SEED $seed ABSENT"; fi
+          done
+          echo "SEEDS found=$found/2"
+
+      - name: Upload plan 131 baseline seeds
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: plan131-seeds
+          path: |
+            tools/findings-baseline/findings-baseline-actionlint.json
+            tools/findings-baseline/findings-baseline-zizmor.json
+          if-no-files-found: ignore
