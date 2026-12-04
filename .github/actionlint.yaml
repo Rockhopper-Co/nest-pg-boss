@@ -1,0 +1,8 @@
+# actionlint configuration. ENG-10146, plan 131 (static quality gates) SP06.
+# `rockhopper-ci` is the label of the self-hosted fleet every private job runs on
+# (`[self-hosted, linux, x64, rockhopper-ci]`); actionlint knows the other three.
+# Findings never go in an `ignore:` list here: they go in
+# tools/findings-baseline/actionlint.json, which fails when an entry goes stale.
+self-hosted-runner:
+  labels:
+    - rockhopper-ci
