@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * findings-baseline — VERSION=6
+ * findings-baseline — VERSION=7
  *
  * CANONICAL COPY: backend, tools/findings-baseline/ (check.mjs, ignores.mjs plus adapters/). Every other
  * repository vendors those files unchanged; change them here, bump VERSION, then re-copy. Plan 131

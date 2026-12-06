@@ -46,7 +46,7 @@ export function parseJson(text, tool) {
   try {
     return JSON.parse(text);
   } catch (error) {
-    throw new Error(`${tool}: findings file is not JSON (${error.message})`);
+    throw new Error(`${tool}: findings file is not JSON (${error.message})`, { cause: error });
   }
 }
 
