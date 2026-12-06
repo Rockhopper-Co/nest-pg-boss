@@ -44,7 +44,7 @@ function rangeText(root, range) {
   try {
     source = readFileSync(resolve(root, filename), 'utf8');
   } catch (error) {
-    throw new Error(`tflint ${filename}: cannot read the source the range points at (${error.message}); pass --root`);
+    throw new Error(`tflint ${filename}: cannot read the source the range points at (${error.message}); pass --root`, { cause: error });
   }
   const lines = source.split('\n').map((line) => line.replace(/\r$/, ''));
   if (end.line > lines.length || end.line < start.line) {
