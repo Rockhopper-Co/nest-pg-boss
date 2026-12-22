@@ -35,7 +35,13 @@
 // - a KeyOnly location inside a list entry: concrete.feature is the key name alone (`uses`, `run`;
 //   crates/zizmor/src/finding/location.rs:178-184), the same in every step of the job;
 // - the same expression (Subfeature), or the same feature text, in two entries of one list.
+//
+// One finding is dropped, and printed as a SKIPPED line, never silently (findings-baseline VERSION 8,
+// ENG-10390): use-trusted-publishing on an `npm publish` that adapters/github-packages.mjs proves goes to GitHub
+// Packages, which offers no trusted publishing, so no change to the workflow can clear it. Anything that
+// module cannot prove keeps the finding.
 import { expectArray, hash, need, nonEmpty, normPath, parseJson } from './shared.mjs';
+import { GITHUB_PACKAGES, githubPackagesPublish } from './github-packages.mjs';
 
 function routeOf(components) {
   let route = '';
@@ -60,8 +66,8 @@ function fragmentText(featureKind, rule) {
   return text;
 }
 
-export default function zizmor(raw) {
-  return expectArray(parseJson(nonEmpty(raw, 'zizmor'), 'zizmor'), 'zizmor output').map((finding) => {
+export default function zizmor(raw, { root = process.cwd() } = {}) {
+  const findings = expectArray(parseJson(nonEmpty(raw, 'zizmor'), 'zizmor'), 'zizmor output').map((finding) => {
     const rule = need(finding.ident, 'zizmor .ident');
     const locations = expectArray(finding.locations, `zizmor ${rule} .locations`);
     const primary = locations.find((l) => l?.symbolic?.kind === 'Primary') ?? locations[0];
@@ -77,6 +83,15 @@ export default function zizmor(raw) {
     else if (symbolic.feature_kind === 'Normal' && insideEntry(components)) {
       key += `#${hash(need(primary.concrete?.feature, `zizmor ${rule} .concrete.feature`))}`;
     }
-    return { rule, file: normPath(need(file, `zizmor ${rule} .symbolic.key`)), anchor: key };
+    const id = { rule, file: normPath(need(file, `zizmor ${rule} .symbolic.key`)), anchor: key };
+    const proof = rule === 'use-trusted-publishing' ? githubPackagesPublish(root, id.file, primary) : null;
+    return { id, proof };
   });
+  for (const { id, proof } of findings.filter((f) => f.proof)) {
+    console.log(
+      `SKIPPED rule=${id.rule} file=${id.file} anchor=${id.anchor}: job ${proof.job} publishes ${proof.dir} to ` +
+        `${GITHUB_PACKAGES}, which offers no trusted publishing (adapters/github-packages.mjs; repository code the job runs is trusted, not read).`,
+    );
+  }
+  return findings.filter((f) => !f.proof).map((f) => f.id);
 }
