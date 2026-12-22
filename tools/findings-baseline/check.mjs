@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * findings-baseline — VERSION=7
+ * findings-baseline — VERSION=8
  *
  * CANONICAL COPY: backend, tools/findings-baseline/ (check.mjs, ignores.mjs plus adapters/). Every other
  * repository vendors those files unchanged; change them here, bump VERSION, then re-copy. Plan 131
@@ -36,7 +36,11 @@
  *           the suppressions it does not refuse (NOT_REFUSED below).
  * Any other argument is a usage error.
  *
- * Output: a NEW, STALE or IGNORE line per difference, then
+ * VERSION 8 (ENG-10390): the zizmor adapter drops use-trusted-publishing only on a proof that the step runs
+ * `npm publish` of one package to GitHub Packages, which offers no trusted publishing, and prints a SKIPPED
+ * line for each (adapters/github-packages.mjs). Anything it cannot prove keeps the finding.
+ *
+ * Output: a SKIPPED line per finding an adapter drops, a NEW, STALE or IGNORE line per difference, then
  *   FINDINGS tool=<t> consumed=C new=N stale=M baseline=K VERDICT=PASS|FAIL|NO_BASELINE [reason=<r>]
  * Exit 0 on PASS, 1 on FAIL or NO_BASELINE, 2 on a usage error.
  *
@@ -79,7 +83,12 @@ const LIMITS = {
   zizmor:
     ' Inside a list entry (a step, a dependabot update), a finding is keyed by its feature\'s text, so editing ' +
     'that text re-keys it. Counted, not told apart: a key-only location (the key name alone, like `uses`) in ' +
-    'two entries of one list, and the same expression or feature text in two entries of one list.',
+    'two entries of one list, and the same expression or feature text in two entries of one list. ' +
+    'use-trusted-publishing is dropped, with a SKIPPED line, only when the step is `npm publish` of one ' +
+    'package whose publishConfig.registry, every .npmrc registry in the repository and every setup-node ' +
+    'registry-url in its job is https://npm.pkg.github.com. Not seen: a registry set outside the repository (the ' +
+    'runner\'s environment, a global npmrc), and repository code the job runs (npm lifecycle scripts, scripts a ' +
+    'step calls), which is trusted and could rewrite that configuration at run time.',
 };
 // Native suppressions --refuse-ignores does not refuse, printed with its NOTE so the limit is in the output.
 // Each is a config setting or a documentation tag rather than an inline ignore marker (ignores.mjs).
